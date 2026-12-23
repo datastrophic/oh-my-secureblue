@@ -1,0 +1,2 @@
+# Pulls in the oh-my-secureblue defaults. Add your own overrides BELOW this line.
+include /usr/share/oh-my-secureblue/sway/config

@@ -1,0 +1,133 @@
+name: build
+
+on:
+  schedule:
+    - cron: '17 5 * * *'          # daily: pick up secureblue base updates
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+    branches: [main]              # build + smoke test only, never pushes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+env:
+  BASE_IMAGE: ghcr.io/secureblue/sericea-main-hardened
+  BASE_TAG: latest
+  IMAGE_NAME: oh-my-secureblue
+
+jobs:
+  resolve:
+    runs-on: ubuntu-24.04
+    outputs:
+      base_ref: ${{ steps.r.outputs.base_ref }}
+      rebuild: ${{ steps.r.outputs.rebuild }}
+    steps:
+      - id: r
+        run: |
+          set -euo pipefail
+          digest=$(skopeo inspect --no-tags --format '{{.Digest}}' "docker://${BASE_IMAGE}:${BASE_TAG}")
+          echo "base_ref=${BASE_IMAGE}@${digest}" >> "$GITHUB_OUTPUT"
+          img="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}:latest"
+          cur=$(skopeo inspect --no-tags --format '{{index .Labels "io.oh-my-secureblue.base-digest"}}' "docker://${img}" 2>/dev/null || true)
+          echo "base digest: ${digest}"; echo "published image was built from: ${cur:-<none>}"
+          if [[ "${GITHUB_EVENT_NAME}" == "schedule" && "${cur}" == "${digest}" ]]; then
+            echo "rebuild=false" >> "$GITHUB_OUTPUT"   # base unchanged, nothing to do
+          else
+            echo "rebuild=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: resolve
+    if: needs.resolve.outputs.rebuild == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    env:
+      BASE_REF: ${{ needs.resolve.outputs.base_ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/share/dotnet /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+
+      - name: Verify secureblue's signature
+        run: cosign verify --new-bundle-format=false --key secureblue.pub "${BASE_REF}" >/dev/null
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}"
+          podman build \
+            --build-arg "BASE_REF=${BASE_REF}" \
+            --label "io.oh-my-secureblue.base-digest=${BASE_REF#*@}" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            -t "${IMAGE}:build" -f Containerfile .
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}:build"
+          podman run --rm "${IMAGE}" bash -euc '
+            for c in sway waybar mako fuzzel foot btop autotiling omsb-theme omsb-menu; do
+              command -v "$c" >/dev/null || { echo "missing: $c"; exit 1; }
+            done
+            for t in $(omsb-theme list); do
+              XDG_CONFIG_HOME=$(mktemp -d) omsb-theme --no-reload set "$t"
+            done
+            XDG_CONFIG_HOME=$(mktemp -d) omsb-theme --no-reload init
+            sway_bin=$(command -v sway)
+            ldso=$(ls /lib64/ld-linux-*.so.* /lib/ld-linux-*.so.* 2>/dev/null | head -n1)
+            [ -n "$ldso" ] || { echo "no dynamic loader found"; exit 1; }
+            env HOME=/etc/skel \
+                XDG_RUNTIME_DIR="$(mktemp -d)" \
+                WLR_BACKENDS=headless \
+                WLR_RENDERER=pixman \
+                WLR_LIBINPUT_NO_DEVICES=1 \
+              "$ldso" "$sway_bin" --validate -c /etc/skel/.config/sway/config
+          '
+
+      - name: Push
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}"
+          echo "${GH_TOKEN}" | podman login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          date_tag=$(date -u +%Y%m%d)
+          for tag in "${date_tag}" "${GITHUB_SHA::7}"; do podman tag "${IMAGE}:build" "${IMAGE}:${tag}"; done
+          podman push --digestfile digest.txt "${IMAGE}:${date_tag}"
+          podman push "${IMAGE}:${GITHUB_SHA::7}"
+          echo "DIGEST=$(cat digest.txt)" >> "$GITHUB_ENV"
+          echo "IMAGE=${IMAGE}" >> "$GITHUB_ENV"
+
+      - name: Sign (cosign)
+        if: github.ref == 'refs/heads/main'
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ -n "${COSIGN_PRIVATE_KEY}" ]] || { echo "SIGNING_SECRET is not set; see README"; exit 1; }
+          # cosign doesn't read podman's auth file; give it its own login
+          # (writes ~/.docker/config.json) so it can read the image and push the signature.
+          echo "${GH_TOKEN}" | cosign login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+          # rpm-ostree can't read cosign v3 bundles, so use the legacy format
+          cosign sign -y --new-bundle-format=false --use-signing-config=false --key env://COSIGN_PRIVATE_KEY "${IMAGE}@${DIGEST}"
+          cosign verify --new-bundle-format=false --key cosign.pub "${IMAGE}@${DIGEST}" >/dev/null
+          # only now let users see it
+          skopeo copy --preserve-digests "docker://${IMAGE}@${DIGEST}" "docker://${IMAGE}:latest"

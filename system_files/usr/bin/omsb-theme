@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# omsb-theme - switch the oh-my-secureblue color theme.
+#   omsb-theme list | current | set <name> | menu | init   [--no-reload]
+set -euo pipefail
+
+SHARE="${OMSB_SHARE:-/usr/share/oh-my-secureblue}"
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+STATE="$CFG/oh-my-secureblue"
+CUR="$STATE/current"
+DEFAULT_THEME="catppuccin-mocha"
+RELOAD=1
+REQUIRED=(bg bg_alt surface border_inactive fg fg_dim muted accent red orange yellow green cyan blue magenta)
+
+die() { echo "omsb-theme: $*" >&2; exit 1; }
+
+list_themes() {
+  local d
+  for d in "$SHARE"/themes/*/; do
+    if [[ -f "$d/colors.conf" ]]; then basename "$d"; fi
+  done
+}
+
+render() {
+  local name=$1 file="$SHARE/themes/$1/colors.conf"
+  [[ $name =~ ^[a-z0-9-]+$ ]] || die "invalid theme name: $name"
+  [[ -f $file ]] || die "unknown theme: $name (try: omsb-theme list)"
+
+  local -A C=()
+  local k v
+  while IFS='=' read -r k v; do
+    C[$k]="${v%%[[:space:]]*}"
+  done < <(grep -E '^[a-z_]+=#[0-9a-fA-F]{6}[[:space:]]*$' "$file")
+  for k in "${REQUIRED[@]}"; do
+    [[ -n ${C[$k]:-} ]] || die "theme $name is missing color: $k"
+  done
+
+  local -a sedargs=()
+  for k in "${!C[@]}"; do
+    sedargs+=(-e "s|{{${k}}}|${C[$k]}|g" -e "s|{{${k}_nohash}}|${C[$k]#\#}|g")
+  done
+
+  mkdir -p "$STATE"
+  local tmp t out
+  tmp=$(mktemp -d "$STATE/.render.XXXXXX")
+  for t in "$SHARE"/templates/*.tmpl; do
+    out="$tmp/$(basename "${t%.tmpl}")"
+    sed "${sedargs[@]}" "$t" > "$out"
+    if grep -q '{{' "$out"; then rm -rf "$tmp"; die "unresolved placeholder in $(basename "$t")"; fi
+  done
+
+  rm -rf "$CUR.old"
+  if [[ -d $CUR ]]; then mv "$CUR" "$CUR.old"; fi
+  mv "$tmp" "$CUR"
+  rm -rf "$CUR.old"
+  chmod 0755 "$CUR"
+  printf '%s\n' "$name" > "$STATE/theme"
+
+  mkdir -p "$CFG/btop/themes"
+  cp "$CUR/btop.theme" "$CFG/btop/themes/oh-my-secureblue.theme"
+}
+
+reload() {
+  [[ $RELOAD -eq 1 ]] || return 0
+  if [[ -n ${SWAYSOCK:-} ]]; then swaymsg -q reload || true; fi
+  if command -v makoctl >/dev/null 2>&1; then makoctl reload 2>/dev/null || true; fi
+}
+
+apply() { render "$1"; reload; echo "theme: $1"; }
+
+usage() { echo "usage: omsb-theme [--no-reload] list|current|set <name>|menu|init" >&2; exit 2; }
+
+args=()
+for a in "$@"; do
+  case $a in --no-reload) RELOAD=0 ;; *) args+=("$a") ;; esac
+done
+set -- "${args[@]}"
+
+case ${1:-current} in
+  list)    list_themes ;;
+  current) cat "$STATE/theme" 2>/dev/null || echo "$DEFAULT_THEME (default)" ;;
+  set)     [[ $# -ge 2 ]] || usage; apply "$2" ;;
+  init)    # first run: install our configs, keeping existing ones as .bak
+           if ! grep -qs oh-my-secureblue "$CFG/sway/config"; then
+             mkdir -p "$CFG"
+             cp -r --backup --suffix=.bak /etc/skel/.config/{sway,foot,btop} "$CFG/"
+           fi
+           apply "$(cat "$STATE/theme" 2>/dev/null || echo "$DEFAULT_THEME")" ;;
+  menu)    pick=$(list_themes | fuzzel --dmenu --config "$CUR/fuzzel.ini" --prompt "theme> ") || exit 0
+           [[ -n $pick ]] && apply "$pick" ;;
+  *)       usage ;;
+esac

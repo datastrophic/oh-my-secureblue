@@ -1,0 +1,24 @@
+# One package per line. Everything here must exist in the Fedora repos the
+# base image is configured with; the build fails loudly if one is missing.
+waybar
+mako
+fuzzel
+foot
+btop
+fzf
+bat
+eza
+zoxide
+jq
+NetworkManager-tui
+alsa-utils
+grim
+slurp
+wl-clipboard
+brightnessctl
+playerctl
+swaylock
+swayidle
+swaybg
+python3-i3ipc
+jetbrains-mono-fonts

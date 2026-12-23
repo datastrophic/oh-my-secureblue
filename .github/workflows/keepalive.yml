@@ -1,0 +1,19 @@
+name: keepalive
+# GitHub disables scheduled workflows after ~60 days without repo activity.
+# Best-effort: re-enable the scheduled workflows monthly. Check the Actions tab occasionally.
+on:
+  schedule:
+    - cron: '0 4 1 * *'
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  keepalive:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for wf in build.yml keepalive.yml; do
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${wf}/enable" || true
+          done

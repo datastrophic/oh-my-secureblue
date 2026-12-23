@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# omsb-menu - small system menu (fuzzel dmenu mode).
+set -euo pipefail
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/oh-my-secureblue/current/fuzzel.ini"
+tui() { exec foot --app-id omsb-tui -e "$@"; }
+
+choice=$(printf '%s\n' Keybindings Theme Monitor Network Audio Bluetooth Lock "Reload sway" Logout Reboot Shutdown \
+  | fuzzel --dmenu --config "$CFG" --prompt "menu> ") || exit 0
+
+case $choice in
+  Keybindings)   tui less /usr/share/oh-my-secureblue/sway/keybinds.conf ;;
+  Theme)         exec omsb-theme menu ;;
+  Monitor)       tui btop ;;
+  Network)       tui nmtui ;;
+  Audio)         tui alsamixer -D pipewire ;;
+  Bluetooth)     tui bluetoothctl ;;
+  Lock)          exec swaylock -C "${CFG%/fuzzel.ini}/swaylock.conf" ;;
+  "Reload sway") exec swaymsg reload ;;
+  Logout)        exec swaymsg exit ;;
+  Reboot)        exec systemctl reboot ;;
+  Shutdown)      exec systemctl poweroff ;;
+esac

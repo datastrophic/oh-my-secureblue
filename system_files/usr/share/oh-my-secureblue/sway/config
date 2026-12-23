@@ -1,0 +1,43 @@
+# oh-my-secureblue: system-wide sway config. Users include this from
+# ~/.config/sway/config and put overrides below the include line.
+
+set $mod Mod4
+set $term foot
+set $menu fuzzel --config ~/.config/oh-my-secureblue/current/fuzzel.ini
+
+font pango:JetBrains Mono 10
+floating_modifier $mod normal
+focus_follows_mouse yes
+default_border pixel 2
+default_floating_border pixel 2
+hide_edge_borders smart
+gaps inner 6
+gaps outer 6
+
+# secureblue defaults: Xwayland off, systemd session setup
+include /etc/sway/config.d/*.conf
+
+# colors (rendered by omsb-theme)
+include ~/.config/oh-my-secureblue/current/sway-colors.conf
+output * bg $bg solid_color
+
+include /usr/share/oh-my-secureblue/sway/keybinds.conf
+
+input type:touchpad {
+    tap enabled
+    natural_scroll enabled
+    dwt enabled
+}
+
+# floating helper windows for TUIs launched via the menu / keybinds
+for_window [app_id="omsb-tui"] floating enable, resize set 960 600, move position center
+
+# daemons
+exec autotiling
+exec_always sh -c 'pkill -x waybar; exec waybar -c /usr/share/oh-my-secureblue/waybar/config.jsonc -s ~/.config/oh-my-secureblue/current/waybar.css'
+exec mako --config ~/.config/oh-my-secureblue/current/mako.conf
+exec swayidle -w \
+    timeout 300 'swaylock -f -C ~/.config/oh-my-secureblue/current/swaylock.conf' \
+    timeout 600 'swaymsg "output * power off"' \
+    resume 'swaymsg "output * power on"' \
+    before-sleep 'swaylock -f -C ~/.config/oh-my-secureblue/current/swaylock.conf'
