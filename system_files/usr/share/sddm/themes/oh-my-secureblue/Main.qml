@@ -74,6 +74,7 @@ Rectangle {
                 color: "#cdd6f4"
                 font.family: "JetBrains Mono"
                 font.pixelSize: 16
+                font.letterSpacing: 4
                 clip: true
                 echoMode: TextInput.Password
                 KeyNavigation.tab: user
@@ -86,7 +87,8 @@ Rectangle {
                     visible: !parent.text
                     text: "password"
                     color: "#6c7086"
-                    font: parent.font
+                    font.family: "JetBrains Mono"
+                    font.pixelSize: 16
                 }
             }
         }
