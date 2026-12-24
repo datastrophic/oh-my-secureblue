@@ -50,6 +50,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
     env:
       BASE_REF: ${{ needs.resolve.outputs.base_ref }}
     steps:
@@ -123,6 +125,7 @@ jobs:
           '
 
       - name: Push
+        id: push
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -135,17 +138,30 @@ jobs:
           podman manifest create "${IMAGE}:index" "containers-storage:${IMAGE}:build"
           podman manifest push --all --digestfile digest.txt "${IMAGE}:index" "docker://${IMAGE}:${date_tag}"
           podman manifest push --all "${IMAGE}:index" "docker://${IMAGE}:${GITHUB_SHA::7}"
-          echo "DIGEST=$(cat digest.txt)" >> "$GITHUB_ENV"
-          echo "IMAGE=${IMAGE}" >> "$GITHUB_ENV"
+          echo "digest=$(cat digest.txt)" >> "$GITHUB_OUTPUT"
+
+  sign:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: release            # the signing key is only available here
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
 
       - name: Sign (cosign)
-        if: github.ref == 'refs/heads/main'
         env:
+          DIGEST: ${{ needs.build.outputs.digest }}
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}"
           [[ -n "${COSIGN_PRIVATE_KEY}" ]] || { echo "SIGNING_SECRET is not set; see README"; exit 1; }
           # cosign doesn't read podman's auth file; give it its own login
           # (writes ~/.docker/config.json) so it can read the image and push the signature.
