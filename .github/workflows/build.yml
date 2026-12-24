@@ -124,6 +124,16 @@ jobs:
               "$ldso" "$sway_bin" --validate -c /etc/skel/.config/sway/config
           '
 
+      # secureblue strips setuid bits before our packages are added
+      - name: Check for new setuid files and capabilities
+        run: |
+          set -euo pipefail
+          scan() { podman run --rm "$1" bash -euc 'find /usr -type f -perm /6000; getcap -r /usr' | sort; }
+          scan "${BASE_REF}" > base.txt
+          scan "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}:build" > built.txt
+          new=$(comm -13 base.txt built.txt)
+          [[ -z "${new}" ]] || { echo "new privileged files:"; echo "${new}"; exit 1; }
+
       - name: Push
         id: push
         if: github.ref == 'refs/heads/main'
