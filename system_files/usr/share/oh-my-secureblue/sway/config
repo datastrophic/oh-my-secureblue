@@ -10,7 +10,6 @@ floating_modifier $mod normal
 focus_follows_mouse yes
 default_border pixel 2
 default_floating_border pixel 2
-hide_edge_borders smart
 gaps inner 6
 gaps outer 6
 
