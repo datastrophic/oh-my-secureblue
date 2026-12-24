@@ -19,6 +19,8 @@ include /etc/sway/config.d/*.conf
 # colors (rendered by omsb-theme)
 include ~/.config/oh-my-secureblue/current/sway-colors.conf
 output * bg $bg solid_color
+# theme wallpaper, once omsb-theme has rendered it (the solid color stays as fallback)
+exec_always sh -c 'w=~/.config/oh-my-secureblue/current/wallpaper.svg; [ -f "$w" ] && swaymsg "output * bg $w fill"'
 
 include /usr/share/oh-my-secureblue/sway/keybinds.conf
 
