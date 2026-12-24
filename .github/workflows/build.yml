@@ -108,9 +108,10 @@ jobs:
           IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}"
           echo "${GH_TOKEN}" | podman login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
           date_tag=$(date -u +%Y%m%d)
-          for tag in "${date_tag}" "${GITHUB_SHA::7}"; do podman tag "${IMAGE}:build" "${IMAGE}:${tag}"; done
-          podman push --digestfile digest.txt "${IMAGE}:${date_tag}"
-          podman push "${IMAGE}:${GITHUB_SHA::7}"
+          # secureblue's upgrade-on-boot check needs an index, even for one architecture
+          podman manifest create "${IMAGE}:index" "containers-storage:${IMAGE}:build"
+          podman manifest push --all --digestfile digest.txt "${IMAGE}:index" "docker://${IMAGE}:${date_tag}"
+          podman manifest push --all "${IMAGE}:index" "docker://${IMAGE}:${GITHUB_SHA::7}"
           echo "DIGEST=$(cat digest.txt)" >> "$GITHUB_ENV"
           echo "IMAGE=${IMAGE}" >> "$GITHUB_ENV"
 
@@ -127,7 +128,7 @@ jobs:
           # (writes ~/.docker/config.json) so it can read the image and push the signature.
           echo "${GH_TOKEN}" | cosign login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
           # rpm-ostree can't read cosign v3 bundles, so use the legacy format
-          cosign sign -y --new-bundle-format=false --use-signing-config=false --key env://COSIGN_PRIVATE_KEY "${IMAGE}@${DIGEST}"
+          cosign sign -y --recursive --new-bundle-format=false --use-signing-config=false --key env://COSIGN_PRIVATE_KEY "${IMAGE}@${DIGEST}"
           cosign verify --new-bundle-format=false --key cosign.pub "${IMAGE}@${DIGEST}" >/dev/null
           # only now let users see it
-          skopeo copy --preserve-digests "docker://${IMAGE}@${DIGEST}" "docker://${IMAGE}:latest"
+          skopeo copy --all --preserve-digests "docker://${IMAGE}@${DIGEST}" "docker://${IMAGE}:latest"
