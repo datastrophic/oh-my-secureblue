@@ -73,7 +73,7 @@ NVIDIA drivers are not included.
 
 ## Themes
 
-Catppuccin, Tokyo Night, Nord and Everforest.
+Catppuccin, Tokyo Night, Nord and Everforest. The login screen is shared by all users and always uses Catppuccin Mocha.
 
 **Contribute a theme:** copy [one color file](system_files/usr/share/oh-my-secureblue/themes/nord/colors.conf) to `themes/<name>/colors.conf`, change the colors and open a PR.
 

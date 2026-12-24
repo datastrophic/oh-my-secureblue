@@ -1,0 +1,5 @@
+[SddmGreeterTheme]
+Name=oh-my-secureblue
+Type=sddm-theme
+MainScript=Main.qml
+QtVersion=6
