@@ -36,6 +36,15 @@ jq '.transports.docker["ghcr.io/datastrophic/oh-my-secureblue"] = [{
     }]' "$policy" > "$policy.new"
 mv "$policy.new" "$policy"
 
+# --- let secureblue's updaters accept this image, if it was installed as signed ---
+vp=/usr/libexec/secureblue/verify-provenance
+sed -i '/^case "${image_ref}" in$/a\
+ghcr.io/datastrophic/oh-my-secureblue:latest)\
+    [[ $(rpm-ostree status --booted --json) == *ostree-image-signed:docker://ghcr.io/datastrophic/oh-my-secureblue:latest* ]]\
+    exit\
+    ;;' "$vp"
+grep -q oh-my-secureblue "$vp"   # fail the build if secureblue changes the script
+
 # --- tidy -----------------------------------------------------------------------
 if command -v dnf5 >/dev/null 2>&1; then dnf5 clean all || true; fi
 rm -rf /var/cache/* /var/log/dnf* /tmp/* 2>/dev/null || true
