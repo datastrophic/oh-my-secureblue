@@ -65,6 +65,29 @@ jobs:
       - name: Verify secureblue's signature
         run: cosign verify --new-bundle-format=false --key secureblue.pub "${BASE_REF}" >/dev/null
 
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128  # v2.0.4
+        with:
+          version: 1.3.6
+
+      - uses: slsa-framework/actions/install/verifier@319b4deaa17afa912337a6f797b78fbe611eaf0a  # v0.2.3
+        with:
+          version: v0.1.2
+
+      # same policy as secureblue's own verify-provenance
+      - name: Verify secureblue's build provenance
+        run: |
+          set -euo pipefail
+          provenance=$(oras discover --format json --artifact-type 'application/vnd.in-toto.provenance+dsse' "${BASE_REF}" | jq -er '.referrers[0].digest')
+          oras pull -o "${RUNNER_TEMP}" "${BASE_IMAGE}@${provenance}"
+          slsa-verifier build "${RUNNER_TEMP}/provenance.intoto.json" \
+            --level 3 \
+            --require-signatures \
+            --signer 'sigstore(identityMatch=regex)::https://token.actions.githubusercontent.com::https://github\.com/slsa-framework/actions/\.github/workflows/attest_actions\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+' \
+            --subject "${BASE_REF#*@}" \
+            --param 'expected_source:https://github.com/secureblue/secureblue' \
+            --param 'expected_branch:live' \
+            --param 'trusted_builders:[https://github.com/secureblue/secureblue/.github/workflows/build-all.yml@refs/heads/live]'
+
       - name: Build
         run: |
           set -euo pipefail
