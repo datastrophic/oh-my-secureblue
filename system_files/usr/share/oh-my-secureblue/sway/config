@@ -16,6 +16,10 @@ gaps outer 6
 # secureblue defaults: Xwayland off, systemd session setup
 include /etc/sway/config.d/*.conf
 
+# stock session startup: password prompt, desktop autostart, user folders
+include /usr/share/sway/config.d/50-rules-policykit-agent.conf
+include /usr/share/sway/config.d/95-*.conf
+
 # colors (rendered by omsb-theme)
 include ~/.config/oh-my-secureblue/current/sway-colors.conf
 output * bg $bg solid_color
@@ -41,4 +45,5 @@ exec swayidle -w \
     timeout 300 'swaylock -f -C ~/.config/oh-my-secureblue/current/swaylock.conf' \
     timeout 600 'swaymsg "output * power off"' \
     resume 'swaymsg "output * power on"' \
-    before-sleep 'swaylock -f -C ~/.config/oh-my-secureblue/current/swaylock.conf'
+    before-sleep 'swaylock -f -C ~/.config/oh-my-secureblue/current/swaylock.conf' \
+    lock 'swaylock -f -C ~/.config/oh-my-secureblue/current/swaylock.conf'
