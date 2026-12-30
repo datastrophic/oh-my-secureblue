@@ -58,6 +58,14 @@ render() {
   chmod 0755 "$CUR"
   printf '%s\n' "$name" > "$STATE/theme"
 
+  # GTK apps: load our colors, unless the user has their own gtk.css
+  local d
+  for d in "$CFG/gtk-3.0" "$CFG/gtk-4.0"; do
+    [[ -e $d/gtk.css ]] && continue
+    mkdir -p "$d"
+    echo '@import url("../oh-my-secureblue/current/gtk.css");' > "$d/gtk.css"
+  done
+
   mkdir -p "$CFG/btop/themes"
   cp "$CUR/btop.theme" "$CFG/btop/themes/oh-my-secureblue.theme"
 }

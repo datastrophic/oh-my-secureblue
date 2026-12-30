@@ -5,7 +5,7 @@
 oh-my-secureblue is an Omarchy-inspired sway desktop for [secureblue](https://github.com/secureblue/secureblue), the security-hardened Fedora Atomic. It keeps secureblue's defaults and adds:
 
 - Automatic window tiling
-- A consistent theme across the bar, terminal, launcher, notifications and lock screen
+- A consistent theme across the bar, terminal, launcher, notifications, lock screen and GTK apps
 - A single menu for network, audio, themes, power and keyboard shortcuts
 - A zsh terminal with suggestions as you type and a git-aware prompt
 
@@ -76,6 +76,8 @@ NVIDIA drivers are not included.
 ## Themes
 
 Catppuccin, Tokyo Night, Nord and Everforest. The login screen is shared by all users and always uses Catppuccin Mocha.
+
+Restart open GTK apps after switching themes. To theme the browser, choose **Use GTK** in its Appearance settings.
 
 **Contribute a theme:** copy [one color file](system_files/usr/share/oh-my-secureblue/themes/nord/colors.conf) to `themes/<name>/colors.conf`, change the colors and open a PR.
 

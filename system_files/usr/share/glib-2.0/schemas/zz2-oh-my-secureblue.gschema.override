@@ -1,0 +1,4 @@
+# all oh-my-secureblue themes are dark
+[org.gnome.desktop.interface]
+color-scheme='prefer-dark'
+gtk-theme='adw-gtk3-dark'

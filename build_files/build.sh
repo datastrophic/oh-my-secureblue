@@ -31,6 +31,9 @@ cat > /etc/skel/.zshrc <<'EOF'
 EOF
 HOME=/etc/skel XDG_CONFIG_HOME=/etc/skel/.config omsb-theme --no-reload set catppuccin-mocha
 
+# --- dark mode for desktop apps (our gschema override) ---------------------------
+glib-compile-schemas /usr/share/glib-2.0/schemas
+
 # --- trust our own signing key (secureblue rejects unknown images) ---------------
 policy=/usr/share/containers/policy.json
 jq '.transports.docker["ghcr.io/datastrophic/oh-my-secureblue"] = [{

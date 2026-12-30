@@ -114,6 +114,7 @@ jobs:
               XDG_CONFIG_HOME=$(mktemp -d) omsb-theme --no-reload set "$t"
             done
             XDG_CONFIG_HOME=$(mktemp -d) omsb-theme --no-reload init
+            GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface color-scheme | grep -q prefer-dark || { echo "dark mode is not the default"; exit 1; }
             zsh -ic "whence _zsh_autosuggest_start _zsh_highlight" >/dev/null || { echo "zsh plugins did not load"; exit 1; }
             sway_bin=$(command -v sway)
             ldso=$(ls /lib64/ld-linux-*.so.* /lib/ld-linux-*.so.* 2>/dev/null | head -n1)
