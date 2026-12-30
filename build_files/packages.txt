@@ -9,6 +9,10 @@ fzf
 bat
 eza
 zoxide
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
+oh-my-posh
 jq
 NetworkManager-tui
 alsa-utils

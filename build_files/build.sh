@@ -25,6 +25,10 @@ chmod 0755 /usr/bin/autotiling
 
 # --- first-login defaults for NEW users (existing users: run `omsb-theme init`) -
 chmod 0755 /usr/bin/omsb-theme /usr/bin/omsb-menu /usr/bin/omsb-nmtui
+cat > /etc/skel/.zshrc <<'EOF'
+# Loads the oh-my-secureblue defaults. Add your own settings BELOW this line.
+[[ -r /usr/share/oh-my-secureblue/zsh/zshrc ]] && source /usr/share/oh-my-secureblue/zsh/zshrc
+EOF
 HOME=/etc/skel XDG_CONFIG_HOME=/etc/skel/.config omsb-theme --no-reload set catppuccin-mocha
 
 # --- trust our own signing key (secureblue rejects unknown images) ---------------

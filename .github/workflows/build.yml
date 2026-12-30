@@ -106,13 +106,15 @@ jobs:
           set -euo pipefail
           IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${IMAGE_NAME}:build"
           podman run --rm "${IMAGE}" bash -euc '
-            for c in sway waybar mako fuzzel foot btop autotiling omsb-theme omsb-menu; do
+            export HOME=$(mktemp -d)   # root has no home folder in the container
+            for c in sway waybar mako fuzzel foot btop zsh oh-my-posh autotiling omsb-theme omsb-menu; do
               command -v "$c" >/dev/null || { echo "missing: $c"; exit 1; }
             done
             for t in $(omsb-theme list); do
               XDG_CONFIG_HOME=$(mktemp -d) omsb-theme --no-reload set "$t"
             done
             XDG_CONFIG_HOME=$(mktemp -d) omsb-theme --no-reload init
+            zsh -ic "whence _zsh_autosuggest_start _zsh_highlight" >/dev/null || { echo "zsh plugins did not load"; exit 1; }
             sway_bin=$(command -v sway)
             ldso=$(ls /lib64/ld-linux-*.so.* /lib/ld-linux-*.so.* 2>/dev/null | head -n1)
             [ -n "$ldso" ] || { echo "no dynamic loader found"; exit 1; }

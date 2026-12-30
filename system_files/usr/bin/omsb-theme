@@ -65,7 +65,13 @@ reload() {
   if command -v makoctl >/dev/null 2>&1; then makoctl reload 2>/dev/null || true; fi
 }
 
-apply() { render "$1"; reload; echo "theme: $1"; }
+apply() {
+  render "$1"
+  # foot starts zsh: give users created before zsh was added a ~/.zshrc
+  if [[ ! -e $HOME/.zshrc && -e /etc/skel/.zshrc ]]; then cp /etc/skel/.zshrc "$HOME/.zshrc"; fi
+  reload
+  echo "theme: $1"
+}
 
 usage() { echo "usage: omsb-theme [--no-reload] list|current|set <name>|menu|init" >&2; exit 2; }
 

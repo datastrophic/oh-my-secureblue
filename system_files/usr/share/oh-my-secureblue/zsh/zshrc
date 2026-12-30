@@ -1,0 +1,23 @@
+# oh-my-secureblue: zsh defaults. ~/.zshrc loads this, put overrides below that line.
+
+HISTFILE=~/.zsh_history HISTSIZE=50000 SAVEHIST=50000
+setopt share_history hist_ignore_dups hist_ignore_space interactive_comments
+
+bindkey -e
+bindkey '^[[H' beginning-of-line '^[OH' beginning-of-line '^[[F' end-of-line '^[OF' end-of-line
+bindkey '^[[3~' delete-char '^[[1;5D' backward-word '^[[1;5C' forward-word
+
+autoload -Uz compinit && compinit
+zstyle ':completion:*' menu select
+
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+(( $+commands[eza] )) && alias ll='eza -l --git' la='eza -la --git'
+[[ -r /usr/share/fzf/shell/key-bindings.zsh ]] && source /usr/share/fzf/shell/key-bindings.zsh
+
+# prompt, in the terminal's theme colors
+eval "$(oh-my-posh init zsh --config /usr/share/oh-my-secureblue/zsh/prompt.json)"
+
+# suggestions from history, then completions. Highlighting has to load last
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
