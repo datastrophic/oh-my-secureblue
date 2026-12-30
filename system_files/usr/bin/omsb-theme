@@ -62,10 +62,34 @@ render() {
   cp "$CUR/btop.theme" "$CFG/btop/themes/oh-my-secureblue.theme"
 }
 
+# foot never reloads its config: send the new colors to the terminals of its windows
+recolor_foot() {
+  local pids k v tty osc=''
+  pids=$(pgrep -d, -u "$UID" -x foot) || return 0
+  while IFS='=' read -r k v; do
+    case $k in
+      foreground)           k=10 ;;
+      background)           k=11 ;;
+      selection-background) k=17 ;;
+      selection-foreground) k=19 ;;
+      regular[0-7])         k="4;${k#regular}" ;;
+      bright[0-7])          k="4;$((${k#bright} + 8))" ;;
+      *) continue ;;
+    esac
+    osc+=$'\e]'"$k;#$v"$'\e\\'
+  done < "$CUR/foot.ini"
+  for tty in $(ps -o tty= --ppid "$pids" | sort -u); do
+    # in the background: a paused terminal (Ctrl+S) would block the write
+    if [[ -w /dev/$tty ]]; then printf '%s' "$osc" > "/dev/$tty" & fi
+  done
+}
+
 reload() {
   [[ $RELOAD -eq 1 ]] || return 0
   if [[ -n ${SWAYSOCK:-} ]]; then swaymsg -q reload || true; fi
   if pgrep -x mako >/dev/null; then makoctl reload 2>/dev/null || true; fi
+  recolor_foot || true
+  pkill -USR2 -u "$UID" -x btop || true   # btop reloads its theme
 }
 
 apply() {

@@ -13,6 +13,7 @@ zstyle ':completion:*' menu select
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 (( $+commands[eza] )) && alias ll='eza -l --git' la='eza -la --git'
 [[ -r /usr/share/fzf/shell/key-bindings.zsh ]] && source /usr/share/fzf/shell/key-bindings.zsh
+export BAT_THEME=ansi FZF_DEFAULT_OPTS=--color=16   # use the terminal's theme colors
 
 # prompt, in the terminal's theme colors
 eval "$(oh-my-posh init zsh --config /usr/share/oh-my-secureblue/zsh/prompt.json)"
