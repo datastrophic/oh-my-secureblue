@@ -40,7 +40,8 @@ for_window [app_id="omsb-tui"] floating enable, resize set 960 600, move positio
 # daemons
 exec autotiling
 exec_always sh -c 'pkill -x waybar; exec waybar -c /usr/share/oh-my-secureblue/waybar/config.jsonc -s ~/.config/oh-my-secureblue/current/waybar.css'
-exec mako --config ~/.config/oh-my-secureblue/current/mako.conf
+# refresh the rendered theme after image updates, then start notifications
+exec sh -c 'omsb-theme refresh; exec mako --config ~/.config/oh-my-secureblue/current/mako.conf'
 exec swayidle -w \
     timeout 300 'swaylock -f -C ~/.config/oh-my-secureblue/current/swaylock.conf' \
     timeout 600 'swaymsg "output * power off"' \

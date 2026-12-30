@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # omsb-theme - switch the oh-my-secureblue color theme.
-#   omsb-theme list | current | set <name> | menu | init   [--no-reload]
+#   omsb-theme list | current | set <name> | menu | init | refresh   [--no-reload]
 set -euo pipefail
 
 SHARE="${OMSB_SHARE:-/usr/share/oh-my-secureblue}"
@@ -9,6 +9,7 @@ STATE="$CFG/oh-my-secureblue"
 CUR="$STATE/current"
 DEFAULT_THEME="catppuccin-mocha"
 RELOAD=1
+ONLY_CHANGED=0
 REQUIRED=(bg bg_alt surface border_inactive fg fg_dim muted accent red orange yellow green cyan blue magenta)
 
 die() { echo "omsb-theme: $*" >&2; exit 1; }
@@ -48,6 +49,8 @@ render() {
     if grep -q '{{' "$out"; then rm -rf "$tmp"; die "unresolved placeholder in $(basename "$t")"; fi
   done
 
+  if [[ $ONLY_CHANGED -eq 1 ]] && diff -r "$tmp" "$CUR" >/dev/null 2>&1; then rm -rf "$tmp"; exit 0; fi
+
   rm -rf "$CUR.old"
   if [[ -d $CUR ]]; then mv "$CUR" "$CUR.old"; fi
   mv "$tmp" "$CUR"
@@ -62,7 +65,7 @@ render() {
 reload() {
   [[ $RELOAD -eq 1 ]] || return 0
   if [[ -n ${SWAYSOCK:-} ]]; then swaymsg -q reload || true; fi
-  if command -v makoctl >/dev/null 2>&1; then makoctl reload 2>/dev/null || true; fi
+  if pgrep -x mako >/dev/null; then makoctl reload 2>/dev/null || true; fi
 }
 
 apply() {
@@ -73,7 +76,7 @@ apply() {
   echo "theme: $1"
 }
 
-usage() { echo "usage: omsb-theme [--no-reload] list|current|set <name>|menu|init" >&2; exit 2; }
+usage() { echo "usage: omsb-theme [--no-reload] list|current|set <name>|menu|init|refresh" >&2; exit 2; }
 
 args=()
 for a in "$@"; do
@@ -90,6 +93,9 @@ case ${1:-current} in
              mkdir -p "$CFG"
              cp -r --backup --suffix=.bak /etc/skel/.config/{sway,foot,btop} "$CFG/"
            fi
+           apply "$(cat "$STATE/theme" 2>/dev/null || echo "$DEFAULT_THEME")" ;;
+  refresh) # at login: pick up changes from image updates, keeping the chosen theme
+           ONLY_CHANGED=1
            apply "$(cat "$STATE/theme" 2>/dev/null || echo "$DEFAULT_THEME")" ;;
   menu)    pick=$(list_themes | fuzzel --dmenu --config "$CUR/fuzzel.ini" --prompt "theme> ") || exit 0
            [[ -n $pick ]] && apply "$pick" ;;
