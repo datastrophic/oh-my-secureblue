@@ -7,6 +7,7 @@ oh-my-secureblue is an Omarchy-inspired sway desktop for [secureblue](https://gi
 - Automatic window tiling
 - A consistent theme across the bar, terminal, launcher, notifications and lock screen
 - A single menu for network, audio, themes, power and keyboard shortcuts
+- A zsh terminal with suggestions as you type and a git-aware prompt
 
 Every update is signed, and your system verifies it before installing.
 
@@ -70,6 +71,7 @@ NVIDIA drivers are not included.
 | `Super+Space` | Apps |
 | `Super+W` | Close window |
 | `Super+Escape` | Menu: themes, Wi-Fi, all shortcuts |
+| `→` in the terminal | Accept the gray suggestion |
 
 ## Themes
 
