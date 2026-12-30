@@ -1,0 +1,13 @@
+#!/bin/sh
+# omsb-nmtui - nmtui in the terminal's theme colors instead of its light default.
+export NEWT_COLORS='
+root=white,black roottext=white,black helpline=white,black
+window=white,black border=blue,black shadow=black,black title=blue,black
+label=white,black textbox=white,black acttextbox=black,blue
+listbox=white,black actlistbox=black,blue sellistbox=blue,black actsellistbox=black,blue
+button=white,black compactbutton=white,black actbutton=black,blue
+checkbox=white,black actcheckbox=black,blue
+entry=white,black disentry=gray,black'
+# nmtui's own extra colors
+export NMT_NEWT_COLORS='plainLabel=white,black badLabel=red,black disabledButton=gray,black textboxWithBackground=white,black'
+exec nmtui "$@"

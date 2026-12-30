@@ -11,7 +11,7 @@ case $choice in
   Keybindings)   tui less /usr/share/oh-my-secureblue/sway/keybinds.conf ;;
   Theme)         exec omsb-theme menu ;;
   Monitor)       tui btop ;;
-  Network)       tui nmtui ;;
+  Network)       tui omsb-nmtui ;;
   Audio)         tui alsamixer -D pipewire ;;
   Bluetooth)     tui bluetoothctl ;;
   Lock)          exec swaylock -C "${CFG%/fuzzel.ini}/swaylock.conf" ;;

@@ -24,7 +24,7 @@ echo "${AUTOTILING_SHA256}  /usr/bin/autotiling" | sha256sum -c -
 chmod 0755 /usr/bin/autotiling
 
 # --- first-login defaults for NEW users (existing users: run `omsb-theme init`) -
-chmod 0755 /usr/bin/omsb-theme /usr/bin/omsb-menu
+chmod 0755 /usr/bin/omsb-theme /usr/bin/omsb-menu /usr/bin/omsb-nmtui
 HOME=/etc/skel XDG_CONFIG_HOME=/etc/skel/.config omsb-theme --no-reload set catppuccin-mocha
 
 # --- trust our own signing key (secureblue rejects unknown images) ---------------
