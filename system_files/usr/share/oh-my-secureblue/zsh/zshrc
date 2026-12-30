@@ -7,8 +7,17 @@ bindkey -e
 bindkey '^[[H' beginning-of-line '^[OH' beginning-of-line '^[[F' end-of-line '^[OF' end-of-line
 bindkey '^[[3~' delete-char '^[[1;5D' backward-word '^[[1;5C' forward-word
 
+# up / down: search history for commands starting with what is typed
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
+
 autoload -Uz compinit && compinit
 zstyle ':completion:*' menu select
+# tab / shift+tab: step through the options
+bindkey '^I' menu-complete '^[[Z' reverse-menu-complete
 
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 (( $+commands[eza] )) && alias ll='eza -l --git' la='eza -la --git'
@@ -21,3 +30,4 @@ eval "$(oh-my-posh init zsh --config /usr/share/oh-my-secureblue/zsh/prompt.json
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+ZSH_HIGHLIGHT_STYLES[path]=none   # no underlined paths
