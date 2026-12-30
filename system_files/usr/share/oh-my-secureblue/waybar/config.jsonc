@@ -12,7 +12,7 @@
     "format-wifi": "{essid} {signalStrength}%",
     "format-ethernet": "eth",
     "format-disconnected": "offline",
-    "on-click": "foot --app-id omsb-tui -e nmtui"
+    "on-click": "foot --app-id omsb-tui -e omsb-nmtui"
   },
   "pulseaudio": {
     "format": "vol {volume}%",
